@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart Animation</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #msg {
+    position: fixed; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center; color: #fff; line-height: 1.35;
+    font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", cursive;
+    text-shadow: 0 0 12px #ff7aa8, 0 0 28px #ff4f8b;
+    opacity: 0; transition: opacity 2s ease;
+    pointer-events: none;
+  }
+  #msg.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg">Seni çok seviyorum<br>Zeynebim<br>benim bir tek<br>Bremsesim</div>
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+const TEXT = "I love you", "Je t'aime" ;
+const COLOR = "#ffb6c1";
+const MIN_SCALE = 11, MAX_SCALE = 17; // range(11, 17)
+const STEPS = 120;                    // range(120)
+const POINTS_PER_FRAME = 2;           // animasyon hızı (artır = hızlanır)
+const HOLD_MS = 8000;                 // bittikten sonra bekleme süresi
+
+const msg = document.getElementById("msg");
+let W, H, k, dpr;
+let scale, i, finished, finishedAt;
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  k = Math.min(W / 640, H / 580);     // ekrana sığdırma katsayısı
+  msg.style.fontSize = Math.max(13, 26 * k) + "px";
+  msg.style.top = (H / 2 + 30 * k) + "px";
+  reset();
+}
+
+function reset() {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  scale = MIN_SCALE; i = 0; finished = false;
+  msg.classList.remove("show");
+}
+
+function drawPoint() {
+  const t = i * (Math.PI * 2) / STEPS;
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+
+  const px = W / 2 + x * scale * k;
+  const py = H / 2 - (y - 2.5) * scale * k; // kalbi dikeyde ortalamak için -2.5
+
+  ctx.font = `${Math.max(6, 8 * k)}px Arial`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = COLOR;
+  ctx.fillText(TEXT, px, py);
+}
+
+function loop(now) {
+  if (!finished) {
+    for (let n = 0; n < POINTS_PER_FRAME; n++) {
+      drawPoint();
+      i++;
+      if (i >= STEPS) {
+        i = 0; scale++;
+        if (scale >= MAX_SCALE) { finished = true; finishedAt = now; msg.classList.add("show"); break; }
+      }
+    }
+  } else if (now - finishedAt > HOLD_MS) {
+    reset(); // başa dön
+  }
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("resize", resize);
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
